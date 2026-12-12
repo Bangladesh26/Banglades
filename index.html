@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bangladesh Bank | Admin Control & Database Ledger</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'Hind Siliguri', 'sans-serif'],
+                    },
+                    colors: {
+                        bbGreen: '#006A4E',
+                        bbDeep: '#040D0B',
+                        bbNavy: '#071612',
+                        bbCard: '#0C211C',
+                        bbGold: '#D4AF37',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #040D0B;
+            background-image:
+                radial-gradient(circle at 15% 20%, rgba(0, 106, 78, 0.2), transparent 40%),
+                radial-gradient(circle at 85% 30%, rgba(212, 175, 55, 0.1), transparent 38%),
+                linear-gradient(180deg, rgba(4, 13, 11, 0.95) 0%, rgba(7, 22, 18, 0.99) 100%);
+            overflow-x: hidden;
+        }
+
+        .bg-watermark-layer {
+            position: fixed;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            pointer-events: none;
+            z-index: 0;
+            overflow: hidden;
+        }
+
+        .pro-surface {
+            background: linear-gradient(145deg, rgba(13, 36, 30, 0.88), rgba(7, 21, 18, 0.94));
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border: 1px solid rgba(212, 175, 55, 0.24);
+            box-shadow: 0 24px 60px -15px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+        }
+
+        .pro-input {
+            background: rgba(5, 16, 13, 0.92);
+            border: 1px solid rgba(148, 163, 184, 0.22);
+            transition: all 0.22s ease;
+        }
+
+        .pro-input:focus {
+            border-color: #D4AF37;
+            box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.16);
+            outline: none;
+        }
+
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #071612; }
+        ::-webkit-scrollbar-thumb { background: #1E463B; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #D4AF37; }
+
+        @keyframes modalPop {
+            from { opacity: 0; transform: translateY(10px) scale(0.96); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .modal-animate {
+            animation: modalPop 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+    </style>
+</head>
+<body class="text-slate-100 min-h-screen flex flex-col relative selection:bg-bbGold selection:text-bbDeep">
+
+    <!-- Subtle Background Watermark -->
+    <div class="bg-watermark-layer" aria-hidden="true">
+        <div class="opacity-[0.06] select-none flex flex-col items-center">
+            <svg class="w-[75vw] max-w-[640px] h-auto" viewBox="0 0 300 300" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <circle cx="150" cy="150" r="138" stroke="#D4AF37" stroke-width="6"/>
+                <circle cx="150" cy="150" r="126" stroke="#10B981" stroke-width="2.5" stroke-dasharray="6 4"/>
+                <path d="M90 165 Q150 205 210 165 L195 188 Q150 215 105 188 Z" fill="#D4AF37"/>
+                <path d="M150 75 L150 175" stroke="#D4AF37" stroke-width="5" stroke-linecap="round"/>
+                <path d="M150 85 Q185 115 190 155 Q150 150 150 85 Z" fill="#10B981"/>
+                <path d="M150 95 Q118 122 115 155 Q150 150 150 95 Z" fill="#D4AF37"/>
+                <text x="150" y="242" text-anchor="middle" fill="#D4AF37" font-family="Inter, sans-serif" font-weight="800" font-size="22" letter-spacing="3">BANGLADESH BANK</text>
+            </svg>
+        </div>
+    </div>
+
+    <!-- Top Header -->
+    <header class="sticky top-0 z-30 pro-surface border-b border-bbGold/30">
+        <div class="max-w-7xl mx-auto px-5 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-4">
+            <div class="flex items-center gap-3.5">
+                <div class="w-12 h-12 lg:w-14 lg:h-14 rounded-full bg-white p-1 border-2 border-bbGold shadow-lg flex items-center justify-center overflow-hidden flex-shrink-0">
+                    <img src="https://upload.wikimedia.org/wikipedia/en/thumb/5/53/Bangladesh_Bank_Logo.svg/400px-Bangladesh_Bank_Logo.svg.png" alt="Bangladesh Bank Logo" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" class="w-full h-full object-contain rounded-full">
+                    <div style="display:none;" class="w-full h-full rounded-full bg-bbGreen text-bbGold items-center justify-center font-extrabold text-lg">BB</div>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2.5">
+                        <span id="adminBrandTitle" class="text-lg lg:text-2xl font-extrabold tracking-tight text-white">বাংলাদেশ ব্যাংক</span>
+                        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-bbGold text-bbDeep">ADMIN PANEL</span>
+                    </div>
+                    <p id="adminBrandAddress" class="text-xs text-slate-300 flex items-center gap-1.5 mt-0.5">
+                        <i class="fa-solid fa-location-dot text-bbGold"></i>
+                        <span>প্রধান কার্যালয়, মতিঝিল, ঢাকা-১০০০, বাংলাদেশ</span>
+                    </p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-3">
+                <div class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-bbDeep/90 border border-emerald-500/30 text-xs text-emerald-300">
+                    <span id="adminPulseDot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+                    <span id="adminDbStatus">Connecting Realtime DB...</span>
+                </div>
+
+                <!-- Language Switcher (বাংলা / English) -->
+                <div class="flex items-center bg-bbDeep p-1 rounded-xl border border-bbGold/35 shadow-inner">
+                    <button type="button" id="langBnBtn" onclick="setAdminLanguage('bn')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer bg-bbGold text-bbDeep shadow">
+                        বাংলা
+                    </button>
+                    <button type="button" id="langEnBtn" onclick="setAdminLanguage('en')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer text-slate-300 hover:text-white">
+                        English
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Admin Dashboard -->
+    <main class="flex-grow relative z-10 max-w-7xl w-full mx-auto px-5 lg:px-8 py-7 space-y-6">
+
+        <!-- KPI Summary Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+            <!-- Master Account Balance + Edit Trigger -->
+            <div class="pro-surface rounded-2xl p-5 border-l-4 border-l-bbGold flex flex-col justify-between gap-3">
+                <div>
+                    <div class="flex items-center justify-between gap-2">
+                        <span id="lblAdminBalanceCard" class="text-xs font-bold uppercase text-slate-300">মাস্টার একাউন্ট ব্যালেন্স</span>
+                        <span class="text-[11px] font-mono text-bbGold bg-bbDeep px-2 py-0.5 rounded border border-bbGold/30">1000000000001</span>
+                    </div>
+                    <p id="adminBalanceText" class="text-2xl lg:text-3xl font-extrabold text-bbGold font-mono mt-1.5">৳ 12,50,000.00</p>
+                </div>
+                <button type="button" onclick="openEditBalanceModal()" id="btnEditBalance" class="w-full py-2 px-3 rounded-xl bg-bbGold hover:brightness-110 text-bbDeep text-xs font-extrabold transition flex items-center justify-center gap-1.5 cursor-pointer">
+                    <i class="fa-solid fa-pen-to-square"></i>
+                    <span>ব্যালেন্স এডিট করুন</span>
+                </button>
+            </div>
+
+            <!-- Total Submitted Volume -->
+            <div class="pro-surface rounded-2xl p-5 border-l-4 border-l-emerald-400 flex flex-col justify-center">
+                <p id="lblTotalVolumeCard" class="text-xs font-bold uppercase text-slate-300">মোট প্রেরিত অর্থ (Total Volume)</p>
+                <p id="adminTotalVolumeText" class="text-2xl lg:text-3xl font-extrabold text-emerald-400 font-mono mt-1.5">৳ 0.00</p>
+                <p class="text-xs text-slate-400 mt-1">
+                    <span id="lblTotalCountPrefix">মোট সাবমিশন:</span> <strong id="adminCountText" class="text-white font-mono">0</strong>
+                </p>
+            </div>
+
+            <!-- Database Ledger Status -->
+            <div class="pro-surface rounded-2xl p-5 border-l-4 border-l-sky-400 flex flex-col justify-center">
+                <p id="lblLedgerStatusCard" class="text-xs font-bold uppercase text-slate-300">ডাটাবেজ সিঙ্ক স্ট্যাটাস</p>
+                <p class="text-lg lg:text-xl font-extrabold text-sky-400 mt-1.5 flex items-center gap-2">
+                    <i class="fa-solid fa-database"></i> <span id="lblRealTimeActive">Real-Time Active</span>
+                </p>
+                <p id="lblLedgerSub" class="text-xs text-slate-400 mt-1">ইউজার প্যানেলের YES সাবমিশন সাথে সাথে এখানে আসে</p>
+            </div>
+        </div>
+
+        <!-- Incoming User Transactions Table -->
+        <div class="pro-surface rounded-2xl p-6 lg:p-8">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-700/80 pb-5 mb-6">
+                <div>
+                    <h1 id="adminTableHeading" class="text-xl lg:text-2xl font-extrabold text-white flex items-center gap-2.5">
+                        <i class="fa-solid fa-table-list text-bbGold"></i>
+                        <span>ইউজার প্যানেল থেকে প্রাপ্ত লেনদেন সমূহ</span>
+                    </h1>
+                    <p id="adminTableSubheading" class="text-xs lg:text-sm text-slate-300 mt-1">ব্যবহারকারীর নিশ্চিত করা সকল ব্যাংক, একাউন্ট নাম্বার, হোল্ডার ও টাকার রেকর্ড</p>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <div class="relative">
+                        <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                        <input type="text" id="searchLedgerInput" onkeyup="renderAdminTable()" placeholder="Search bank, A/C, holder..." class="pro-input pl-9 pr-4 py-2 rounded-xl text-xs lg:text-sm text-white w-full sm:w-60">
+                    </div>
+                    <button type="button" onclick="exportLedgerJSON()" id="btnExportJson" class="px-3.5 py-2 rounded-xl bg-bbDeep hover:bg-bbGreen text-bbGold hover:text-white border border-bbGold/35 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer">
+                        <i class="fa-solid fa-download"></i>
+                        <span>JSON</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="overflow-x-auto rounded-xl border border-slate-800">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-bbDeep text-bbGold text-xs uppercase tracking-wider border-b border-slate-800">
+                            <th id="thTrxId" class="py-3.5 px-4">Trx ID & Time</th>
+                            <th id="thBank" class="py-3.5 px-4">Destination Bank</th>
+                            <th id="thAccount" class="py-3.5 px-4">Account Number</th>
+                            <th id="thHolder" class="py-3.5 px-4">Account Holder</th>
+                            <th id="thAmount" class="py-3.5 px-4 text-right">Amount (BDT)</th>
+                            <th id="thAction" class="py-3.5 px-4 text-center">Status / Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="adminLedgerBody" class="divide-y divide-slate-800/80 text-sm bg-bbCard/40">
+                        <!-- Populated dynamically -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="relative z-10 border-t border-slate-800/80 bg-bbDeep/95 py-4 mt-auto">
+        <div class="max-w-7xl mx-auto px-5 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-400">
+            <p><strong class="text-bbGold">Bangladesh Bank</strong> • Motijheel, Dhaka-1000, Bangladesh</p>
+            <p id="adminFooterRight" class="text-bbGold font-medium">Admin Database & Settlement Console</p>
+        </div>
+    </footer>
+
+    <!-- Edit Balance Modal -->
+    <div id="editBalanceModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/85 backdrop-blur-sm">
+        <div class="pro-surface max-w-sm w-full rounded-2xl p-6 border-2 border-bbGold/60 modal-animate">
+            <h3 id="modalBalanceTitle" class="text-lg font-extrabold text-white flex items-center gap-2">
+                <i class="fa-solid fa-wallet text-bbGold"></i> ব্যালেন্স এডিট করুন
+            </h3>
+            <p class="text-xs text-slate-300 mt-1">A/C: <span class="font-mono text-bbGold">1000000000001</span></p>
+            <div class="my-4 relative">
+                <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-bbGold font-bold">৳</span>
+                <input type="number" id="balanceInputField" min="0" step="any" class="pro-input w-full pl-9 pr-4 py-3 rounded-xl text-lg font-extrabold text-white font-mono">
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <button type="button" onclick="closeEditBalanceModal()" class="py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs lg:text-sm transition cursor-pointer">Cancel</button>
+                <button type="button" onclick="saveBalanceUpdate()" class="py-2.5 px-4 rounded-xl bg-bbGold hover:brightness-110 text-bbDeep font-extrabold text-xs lg:text-sm transition cursor-pointer">Save</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div id="adminToast" class="fixed bottom-5 right-5 z-50 transform translate-y-24 opacity-0 transition-all duration-300 max-w-sm w-full pointer-events-none">
+        <div class="pro-surface rounded-xl p-4 border-l-4 border-l-emerald-400 flex items-start gap-3 shadow-2xl">
+            <i class="fa-solid fa-circle-check text-emerald-400 text-xl mt-0.5"></i>
+            <div>
+                <h4 id="adminToastTitle" class="text-sm font-bold text-white">Updated</h4>
+                <p id="adminToastDesc" class="text-xs text-slate-300 mt-0.5">Database synchronized.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Firebase Realtime Database SDK -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getDatabase, ref, set, update, remove, onValue } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-database.js";
+
+        // Your Firebase Realtime Database Configuration
+        const firebaseConfig = {
+            apiKey: "AIzaSyCOMo9u57Iki2XKJjfcqOieIoKUycHR-VE",
+            authDomain: "bangladesh-project-38aa7.firebaseapp.com",
+            databaseURL: "https://bangladesh-project-38aa7-default-rtdb.firebaseio.com",
+            projectId: "bangladesh-project-38aa7",
+            storageBucket: "bangladesh-project-38aa7.firebasestorage.app",
+            messagingSenderId: "887623258028",
+            appId: "1:887623258028:web:47f36ea932f7dbaa563409",
+            measurementId: "G-J2HFVK80CC"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const rtdb = getDatabase(app);
+
+        let adminLang = 'bn';
+        let masterBalance = 1250000.00;
+        let ledgerRecords = [];
+        let initialLoaded = false;
+
+        const adminI18n = {
+            bn: {
+                adminBrandTitle: 'বাংলাদেশ ব্যাংক',
+                adminBrandAddress: 'প্রধান কার্যালয়, মতিঝিল, ঢাকা-১০০০, বাংলাদেশ',
+                lblAdminBalanceCard: 'মাস্টার একাউন্ট ব্যালেন্স',
+                lblTotalVolumeCard: 'মোট প্রেরিত অর্থ (Total Volume)',
+                lblTotalCountPrefix: 'মোট সাবমিশন:',
+                lblLedgerStatusCard: 'ডাটাবেজ সিঙ্ক স্ট্যাটাস',
+                lblRealTimeActive: 'লাইভ সংযুক্ত',
+                lblLedgerSub: 'ইউজার প্যানেলের YES সাবমিশন সাথে সাথে এখানে আসে',
+                adminTableHeading: 'ইউজার প্যানেল থেকে প্রাপ্ত লেনদেন সমূহ',
+                adminTableSubheading: 'ব্যবহারকারীর নিশ্চিত করা সকল ব্যাংক, একাউন্ট নাম্বার, হোল্ডার ও টাকার রেকর্ড',
+                thTrxId: 'Trx ID ও সময়',
+                thBank: 'প্রাপক ব্যাংক',
+                thAccount: 'একাউন্ট নাম্বার',
+                thHolder: 'একাউন্ট হোল্ডার',
+                thAmount: 'পরিমাণ (BDT)',
+                thAction: 'স্ট্যাটাস / অ্যাকশন',
+                emptyTable: 'এখনো কোনো লেনদেন ইউজার প্যানেল থেকে আসেনি।'
+            },
+            en: {
+                adminBrandTitle: 'Bangladesh Bank',
+                adminBrandAddress: 'Head Office, Motijheel C/A, Dhaka-1000, Bangladesh',
+                lblAdminBalanceCard: 'Master Account Balance',
+                lblTotalVolumeCard: 'Total Transferred Volume',
+                lblTotalCountPrefix: 'Total Records:',
+                lblLedgerStatusCard: 'Database Sync Status',
+                lblRealTimeActive: 'Real-Time Active',
+                lblLedgerSub: 'User YES submissions appear here immediately',
+                adminTableHeading: 'Incoming User Panel Transactions',
+                adminTableSubheading: 'Complete database ledger of banks, account numbers, holders & amounts',
+                thTrxId: 'Trx ID & Time',
+                thBank: 'Destination Bank',
+                thAccount: 'Account Number',
+                thHolder: 'Account Holder',
+                thAmount: 'Amount (BDT)',
+                thAction: 'Status / Action',
+                emptyTable: 'No transactions received from User Panel yet.'
+            }
+        };
+
+        window.setAdminLanguage = function(lang) {
+            adminLang = lang;
+            const bnBtn = document.getElementById('langBnBtn');
+            const enBtn = document.getElementById('langEnBtn');
+
+            if (lang === 'bn') {
+                bnBtn.className = 'px-3.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer bg-bbGold text-bbDeep shadow';
+                enBtn.className = 'px-3.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer text-slate-300 hover:text-white';
+            } else {
+                enBtn.className = 'px-3.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer bg-bbGold text-bbDeep shadow';
+                bnBtn.className = 'px-3.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer text-slate-300 hover:text-white';
+            }
+
+            const dict = adminI18n[lang];
+            Object.keys(dict).forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.textContent = dict[id];
+            });
+
+            renderAdminTable();
+        };
+
+        function formatBDT(val) {
+            return '৳ ' + Number(val || 0).toLocaleString('en-IN', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            });
+        }
+
+        window.openEditBalanceModal = function() {
+            document.getElementById('balanceInputField').value = masterBalance;
+            const m = document.getElementById('editBalanceModal');
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+        };
+
+        window.closeEditBalanceModal = function() {
+            const m = document.getElementById('editBalanceModal');
+            m.classList.add('hidden');
+            m.classList.remove('flex');
+        };
+
+        window.saveBalanceUpdate = async function() {
+            const val = parseFloat(document.getElementById('balanceInputField').value);
+            if (isNaN(val) || val < 0) return;
+
+            try {
+                await set(ref(rtdb, 'bangladesh_bank/master_account'), {
+                    accountNumber: '1000000000001',
+                    balance: val,
+                    updatedAt: new Date().toISOString()
+                });
+                closeEditBalanceModal();
+                showAdminToast(
+                    adminLang === 'bn' ? 'ব্যালেন্স আপডেট' : 'Balance Updated',
+                    `A/C 1000000000001 -> ${formatBDT(val)}`
+                );
+            } catch (e) {
+                console.error('Error updating balance:', e);
+                showAdminToast('Error', 'Firebase Rules চেক করুন।');
+            }
+        };
+
+        window.markSettled = async function(trxId) {
+            try {
+                await update(ref(rtdb, 'bangladesh_bank/transactions/' + trxId), {
+                    status: 'Verified & Settled'
+                });
+                showAdminToast(
+                    adminLang === 'bn' ? 'ভেরিফাইড' : 'Settled',
+                    `${trxId} marked as Verified & Settled.`
+                );
+            } catch (e) {
+                console.error('Error updating status:', e);
+            }
+        };
+
+        window.deleteRecord = async function(trxId) {
+            try {
+                await remove(ref(rtdb, 'bangladesh_bank/transactions/' + trxId));
+                showAdminToast(
+                    adminLang === 'bn' ? 'মুছে ফেলা হয়েছে' : 'Deleted',
+                    `${trxId} removed from database.`
+                );
+            } catch (e) {
+                console.error('Error deleting record:', e);
+            }
+        };
+
+        window.exportLedgerJSON = function() {
+            const blob = new Blob([JSON.stringify({ account: '1000000000001', balance: masterBalance, transactions: ledgerRecords }, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'bangladesh-bank-ledger.json';
+            a.click();
+            URL.revokeObjectURL(url);
+        };
+
+        window.renderAdminTable = function() {
+            const tbody = document.getElementById('adminLedgerBody');
+            const q = (document.getElementById('searchLedgerInput')?.value || '').toLowerCase();
+
+            document.getElementById('adminCountText').textContent = ledgerRecords.length;
+            const totalVol = ledgerRecords.reduce((acc, row) => acc + Number(row.amount || 0), 0);
+            document.getElementById('adminTotalVolumeText').textContent = formatBDT(totalVol);
+
+            const filtered = ledgerRecords.filter(row =>
+                (row.bank || '').toLowerCase().includes(q) ||
+                (row.accountNumber || '').toLowerCase().includes(q) ||
+                (row.accountHolder || '').toLowerCase().includes(q) ||
+                (row.id || '').toLowerCase().includes(q)
+            );
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" class="py-10 text-center text-slate-400">${adminI18n[adminLang].emptyTable}</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = filtered.map(row => {
+                const isSettled = row.status === 'Verified & Settled';
+                return `
+                    <tr class="hover:bg-bbDeep/70 transition">
+                        <td class="py-3.5 px-4">
+                            <span class="font-mono font-bold text-bbGold block text-xs">${row.id}</span>
+                            <span class="text-[11px] text-slate-400">${row.displayTime || ''}</span>
+                        </td>
+                        <td class="py-3.5 px-4 font-bold text-white">${row.bank}</td>
+                        <td class="py-3.5 px-4 font-mono text-slate-200">${row.accountNumber}</td>
+                        <td class="py-3.5 px-4 font-semibold text-slate-200 uppercase">${row.accountHolder}</td>
+                        <td class="py-3.5 px-4 text-right font-mono font-extrabold text-emerald-400">${formatBDT(row.amount)}</td>
+                        <td class="py-3.5 px-4 text-center">
+                            <div class="inline-flex items-center gap-1.5">
+                                ${isSettled
+                                    ? `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Settled</span>`
+                                    : `<button type="button" onclick="markSettled('${row.id}')" class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-bbGold text-bbDeep hover:brightness-110 transition cursor-pointer">Verify</button>`
+                                }
+                                <button type="button" onclick="deleteRecord('${row.id}')" class="p-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 text-rose-300 transition cursor-pointer" title="Delete">
+                                    <i class="fa-solid fa-trash-can text-xs"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        };
+
+        let adminToastTimer;
+        function showAdminToast(title, desc) {
+            const toast = document.getElementById('adminToast');
+            document.getElementById('adminToastTitle').textContent = title;
+            document.getElementById('adminToastDesc').textContent = desc;
+            toast.classList.remove('translate-y-24', 'opacity-0');
+            clearTimeout(adminToastTimer);
+            adminToastTimer = setTimeout(() => {
+                toast.classList.add('translate-y-24', 'opacity-0');
+            }, 3400);
+        }
+
+        function initRealtimeAdmin() {
+            const statusText = document.getElementById('adminDbStatus');
+            const pulseDot = document.getElementById('adminPulseDot');
+
+            onValue(ref(rtdb, 'bangladesh_bank/master_account'), (snapshot) => {
+                statusText.textContent = 'Realtime DB Live';
+                pulseDot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+
+                const data = snapshot.val();
+                if (data && typeof data.balance === 'number') {
+                    masterBalance = data.balance;
+                    document.getElementById('adminBalanceText').textContent = formatBDT(masterBalance);
+                } else {
+                    set(ref(rtdb, 'bangladesh_bank/master_account'), {
+                        accountNumber: '1000000000001',
+                        balance: 1250000.00,
+                        updatedAt: new Date().toISOString()
+                    });
+                }
+            }, (err) => {
+                console.error('Admin RTDB Error:', err);
+                statusText.textContent = 'DB Permission Blocked';
+                pulseDot.className = 'w-2 h-2 rounded-full bg-rose-500';
+            });
+
+            onValue(ref(rtdb, 'bangladesh_bank/transactions'), (snapshot) => {
+                const val = snapshot.val();
+                const prevCount = ledgerRecords.length;
+
+                if (val) {
+                    const rows = Object.values(val);
+                    rows.sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+                    ledgerRecords = rows;
+                } else {
+                    ledgerRecords = [];
+                }
+
+                renderAdminTable();
+
+                if (initialLoaded && ledgerRecords.length > prevCount && ledgerRecords[0]) {
+                    showAdminToast(
+                        adminLang === 'bn' ? 'নতুন লেনদেন এসেছে!' : 'New User Submission!',
+                        `${ledgerRecords[0].bank} • ${formatBDT(ledgerRecords[0].amount)}`
+                    );
+                }
+                initialLoaded = true;
+            });
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            setAdminLanguage('bn');
+            renderAdminTable();
+            initRealtimeAdmin();
+        });
+    </script>
+</body>
+</html>
